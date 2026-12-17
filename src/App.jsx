@@ -78,8 +78,8 @@ useEffect(() => {
 
     const { data: likes } = await supabase
       .from("likes")
-      .select("receiver_id, profiles!likes_receiver_id_fkey(*)")
-      .eq("sender_id", userId);
+      .select("sender_id, profiles!likes_sender_id_fkey(*)")
+.eq("receiver_id", userId);
 
     if (cancelled) return;
 
