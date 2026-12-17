@@ -4,7 +4,7 @@ import { Heart, MessageCircle, Search, UserRound, LogOut, ShieldCheck, Sparkles,
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
-const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null;
+const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : nu
 
 const demoProfiles = [
   { id:"demo-1", display_name:"Camille", age:34, city:"Namur", bio:"J’aime les balades, les petits restos et les conversations qui durent des heures.", interests:["Nature","Cuisine","Voyages"], photo_url:"https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=600" },
