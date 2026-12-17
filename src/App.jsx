@@ -33,6 +33,12 @@ function App(){
   async function loadData(){
     const {data:me}=await supabase.from("profiles").select("*").eq("id",session.user.id).maybeSingle();
     setProfile(me);
+    if (me) {
+  setName(me.display_name || "");
+  setAge(me.age || "");
+  setCity(me.city || "");
+  setBio(me.bio || "");
+}
     const {data:people}=await supabase.from("profiles").select("*").neq("id",session.user.id).eq("is_visible",true);
     if(people) setProfiles(people);
     const {data:likes}=await supabase.from("likes").select("receiver_id, profiles!likes_receiver_id_fkey(*)").eq("sender_id",session.user.id);
