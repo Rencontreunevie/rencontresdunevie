@@ -23,12 +23,25 @@ function App(){
   const [messages,setMessages]=useState([]), [matches,setMatches]=useState([]);
   const [mobileMenu,setMobileMenu]=useState(false);
 
-  useEffect(()=>{
-    if(!supabase) return;
-    supabase.auth.getSession().then(({data})=>setSession(data.session));
-    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,s)=>setSession(s));
-    return ()=>subscription.unsubscribe();
-  },[]);
+ useEffect(() => {
+  if (!supabase) return;
+
+  let mounted = true;
+
+  supabase.auth.getSession().then(({ data }) => {
+    if (mounted) setSession(data.session);
+  });
+
+  const { data: { subscription } } =
+    supabase.auth.onAuthStateChange((_event, session) => {
+      if (mounted) setSession(session);
+    });
+
+  return () => {
+    mounted = false;
+    subscription.unsubscribe();
+  };
+}, []);
 useEffect(() => {
   let cancelled = false;
   const userId = session?.user?.id;
