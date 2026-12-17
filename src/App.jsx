@@ -87,7 +87,8 @@ useEffect(() => {
     setName(me?.display_name || "");
     setAge(me?.age || "");
     setCity(me?.city || "");
-    setBio(me?.bio || "");
+   setBio(me?.bio || "");
+setPhotoUrl(me?.photo_url || "");
 
     if (people) setProfiles(people);
     if (likes) setMatches(likes.map(x => x.profiles).filter(Boolean));
@@ -126,10 +127,33 @@ async function signIn(e) {
     setNotice(error?.message || "Connexion réussie.");
   }
 }
+  async function uploadPhoto(e) {
+  const file = e.target.files[0];
+  if (!file || !session) return;
+
+  const fileExt = file.name.split(".").pop();
+  const filePath = `${session.user.id}/${Date.now()}.${fileExt}`;
+
+  const { error } = await supabase.storage
+    .from("photos-profils")
+    .upload(filePath, file);
+
+  if (error) {
+    setNotice(error.message);
+    return;
+  }
+
+  const { data } = supabase.storage
+    .from("photos-profils")
+    .getPublicUrl(filePath);
+
+  setPhotoUrl(data.publicUrl);
+  setNotice("Photo ajoutée ! Pensez à enregistrer votre profil.");
+}
   async function saveProfile(e){
     e.preventDefault();
     if(!supabase||!session) return;
-    const {error}=await supabase.from("profiles").upsert({id:session.user.id,display_name:name,age:Number(age),city,bio,updated_at:new Date().toISOString()});
+   const {error}=await supabase.from("profiles").upsert({id:session.user.id,display_name:name,age:Number(age),city,bio,photo_url:photoUrl,updated_at:new Date().toISOString()});
    setNotice(error?.message || "Profil enregistré.");
 if (!error) {
   setProfile({
@@ -137,7 +161,8 @@ if (!error) {
     display_name: name,
     age: Number(age),
     city,
-    bio
+    bio,
+photo_url: photoUrl
   });
 }
     }
@@ -180,7 +205,16 @@ if (!error) {
       {tab==="discover"&&<div className="cards">{filtered.map(p=><article className="person-card" key={p.id}><div className="person-photo"><img src={p.photo_url||"https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=600"} alt={`Portrait de ${p.display_name}`}/><span className="online-dot">Profil</span><button className="heart-float" onClick={()=>like(p)} title="Envoyer un J’aime"><Heart/></button></div><div className="person-info"><div className="person-title"><h3>{p.display_name||"Membre"}</h3><b>{p.age||"—"}</b></div><p className="location"><MapPin size={14}/>{p.city||"Région non précisée"}</p><p className="bio">{p.bio||"À découvrir…"}</p><div className="tags">{(p.interests||[]).slice(0,3).map(t=><span key={t}>{t}</span>)}</div><div className="card-actions"><button className="primary small" onClick={()=>like(p)}><Heart size={16}/> J’aime</button><button className="secondary small" onClick={()=>openChat(p)}><MessageCircle size={16}/> Écrire</button><button className="more" onClick={()=>report(p)} title="Signaler"><Flag size={16}/></button></div></div></article>)}</div>}
       {tab==="matches"&&<div className="empty"><Heart size={34}/><h3>Vos coups de cœur apparaîtront ici</h3><p>Envoyez un J’aime aux profils qui vous plaisent.</p><button className="primary" onClick={()=>setTab("discover")}>Découvrir des profils <ArrowRight size={16}/></button></div>}
       {tab==="messages"&&<div className="chat-layout"><aside className="chat-list"><h3>Conversations</h3>{(matches.length?matches:profiles.slice(0,3)).map(p=><button className={`chat-person ${selected?.id===p.id?"chosen":""}`} key={p.id} onClick={()=>openChat(p)}><img src={p.photo_url||"https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100"}/><span><b>{p.display_name}</b><small>{p.city||"Membre"}</small></span></button>)}</aside><section className="chat-window">{selected?<><div className="chat-title"><b>{selected.display_name}</b><span>{selected.city}</span></div><div className="chat-body">{messages.length?messages.map((m,i)=><div key={i} className={`bubble ${m.sender_id===session?.user?.id?"mine":""}`}>{m.body}</div>):<p className="chat-hint">Dites bonjour et faites connaissance !</p>}</div><form className="chat-compose" onSubmit={sendMessage}><input value={message} onChange={e=>setMessage(e.target.value)} placeholder="Écrire un message…"/><button className="primary" type="submit"><Send size={17}/></button></form></>:<div className="empty compact"><MessageCircle/><p>Choisissez une conversation pour commencer.</p></div>}</section></div>}
-      {tab==="profile"&&<div className="profile-form-wrap"><form className="profile-form" onSubmit={saveProfile}><div className="form-heading"><div className="avatar"><Camera/></div><div><h3>Présentez-vous</h3><p>Un profil sincère aide à faire de belles rencontres.</p></div></div><label>Prénom affiché<input required value={name} onChange={e=>setName(e.target.value)} placeholder="Votre prénom"/></label><div className="two-fields"><label>Âge<input required type="number" min="18" max="110" value={age} onChange={e=>setAge(e.target.value)} placeholder="18 ou plus"/></label><label>Ville / région<input value={city} onChange={e=>setCity(e.target.value)} placeholder="Ex. Namur"/></label></div><label>Quelques mots sur vous<textarea value={bio} onChange={e=>setBio(e.target.value)} placeholder="Vos passions, ce que vous aimez partager…" rows="4"/></label><button className="primary" type="submit">Enregistrer mon profil</button></form></div>}
+      {tab==="profile"&&<div className="profile-form-wrap"><form className="profile-form" onSubmit={saveProfile}><div className="form-heading"><div className="avatar">
+  {photoUrl ? <img src={photoUrl} alt="Ma photo de profil" /> : <Camera />}
+</div><div><h3>Présentez-vous</h3><label>
+  Choisir ma photo
+  <input
+    type="file"
+    accept="image/*"
+    onChange={uploadPhoto}
+  />
+</label> <p>Un profil sincère aide à faire de belles rencontres.</p></div></div><label>Prénom affiché<input required value={name} onChange={e=>setName(e.target.value)} placeholder="Votre prénom"/></label><div className="two-fields"><label>Âge<input required type="number" min="18" max="110" value={age} onChange={e=>setAge(e.target.value)} placeholder="18 ou plus"/></label><label>Ville / région<input value={city} onChange={e=>setCity(e.target.value)} placeholder="Ex. Namur"/></label></div><label>Quelques mots sur vous<textarea value={bio} onChange={e=>setBio(e.target.value)} placeholder="Vos passions, ce que vous aimez partager…" rows="4"/></label><button className="primary" type="submit">Enregistrer mon profil</button></form></div>}
       {notice&&<div className="notice" role="status">{notice}<button onClick={()=>setNotice("")}><X size={15}/></button></div>}
       {!session&&<section className="auth-section" id="connexion"><div className="auth-copy"><span className="eyebrow">VOTRE HISTOIRE COMMENCE ICI</span><h2>Inscrivez-vous gratuitement</h2><p>Créez votre profil et faites vos premiers pas vers une belle rencontre.</p><div className="free-note"><ShieldCheck/> Pas d’abonnement. Pas de crédits. Pas de compte premium.</div></div><form className="auth-card" onSubmit={signIn}><div className="auth-tabs"><button type="button" className={authMode==="login"?"selected":""} onClick={()=>setAuthMode("login")}>Connexion</button><button type="button" className={authMode==="signup"?"selected":""} onClick={()=>setAuthMode("signup")}>Inscription</button></div>{authMode==="signup"&&<label>Prénom<input required value={name} onChange={e=>setName(e.target.value)} placeholder="Votre prénom"/></label>}<label>Adresse e-mail<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="vous@exemple.com"/></label><label>Mot de passe<input required minLength="8" type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="8 caractères minimum"/></label><button className="primary full" type="submit">{authMode==="signup"?"Créer mon compte gratuit":"Me connecter"} <ArrowRight size={17}/></button><p className="fineprint">En continuant, vous confirmez avoir au moins 18 ans et acceptez les conditions d’utilisation et la politique de confidentialité.</p></form></section>}
     </main>
