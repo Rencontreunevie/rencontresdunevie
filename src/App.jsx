@@ -18,7 +18,7 @@ function App(){
   const [session,setSession]=useState(null), [profile,setProfile]=useState(null), [profiles,setProfiles]=useState(demoProfiles);
   const [tab,setTab]=useState("discover"), [query,setQuery]=useState(""), [maxAge,setMaxAge]=useState(65);
   const [authMode,setAuthMode]=useState("login"), [email,setEmail]=useState(""), [password,setPassword]=useState("");
-  const [name,setName]=useState(""), [age,setAge]=useState(""), [city,setCity]=useState(""), [bio,setBio]=useState("");
+ const [name,setName]=useState(""), [age,setAge]=useState(""), [city,setCity]=useState(""), [bio,setBio]=useState(""), [photoUrl,setPhotoUrl]=useState("");
   const [notice,setNotice]=useState(""), [selected,setSelected]=useState(null), [message,setMessage]=useState("");
   const [messages,setMessages]=useState([]), [matches,setMatches]=useState([]);
   const [mobileMenu,setMobileMenu]=useState(false);
