@@ -29,7 +29,24 @@ function App(){
     const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,s)=>setSession(s));
     return ()=>subscription.unsubscribe();
   },[]);
-  useEffect(()=>{ if(session) loadData(); else {setProfile(null);setProfiles(demoProfiles);} },[session]);
+ useEffect(() => {
+  if (session) {
+    setProfile(null);
+    setName("");
+    setAge("");
+    setCity("");
+    setBio("");
+    loadData();
+  } else {
+    setProfile(null);
+    setName("");
+    setAge("");
+    setCity("");
+    setBio("");
+    setProfiles(demoProfiles);
+    setMatches([]);
+  }
+}, [session]);
   async function loadData(){
     const {data:me}=await supabase.from("profiles").select("*").eq("id",session.user.id).maybeSingle();
     setProfile(me);
