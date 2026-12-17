@@ -76,10 +76,13 @@ useEffect(() => {
       .neq("id", userId)
       .eq("is_visible", true);
 
-    const { data: likes } = await supabase
+   const { data: likes, error: likesError } = await supabase
       .from("likes")
       .select("sender_id, profiles!likes_sender_id_fkey(*)")
-.eq("receiver_id", userId);
+      .eq("receiver_id", userId);
+
+    console.log("J'aime reçus :", likes);
+    console.log("Erreur J'aime :", likesError);
 
     if (cancelled) return;
 
@@ -203,7 +206,27 @@ photo_url: photoUrl
       <section className="hero"><div className="hero-copy"><span className="eyebrow"><Sparkles size={14}/> LA RENCONTRE PEUT TOUT CHANGER</span><h1>Et si votre plus belle histoire <em>commençait ici ?</em></h1><p>Des rencontres sincères, des échanges vrais et peut-être… une histoire pour la vie.</p><div className="hero-points"><span><ShieldCheck size={16}/> Gratuit</span><span><Heart size={16}/> Authentique</span><span><LockKeyhole size={16}/> Respectueux</span></div></div><div className="hero-art"><div className="orb orb-one"></div><div className="orb orb-two"></div><div className="hero-heart"><Heart fill="currentColor" size={76}/></div><div className="hero-caption">La magie d’une rencontre</div></div></section>
       <div className="content-head"><div><span className="eyebrow">RENCONTRES D’UNE VIE</span><h2>{title}</h2></div>{tab==="discover"&&<div className="filters"><label><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Prénom ou ville"/></label><label className="age-filter">Âge max. <select value={maxAge} onChange={e=>setMaxAge(Number(e.target.value))}><option value="35">35 ans</option><option value="45">45 ans</option><option value="55">55 ans</option><option value="65">65 ans</option><option value="99">Sans limite</option></select></label></div>}</div>
       {tab==="discover"&&<div className="cards">{filtered.map(p=><article className="person-card" key={p.id}><div className="person-photo"><img src={p.photo_url||"https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=600"} alt={`Portrait de ${p.display_name}`}/><span className="online-dot">Profil</span><button className="heart-float" onClick={()=>like(p)} title="Envoyer un J’aime"><Heart/></button></div><div className="person-info"><div className="person-title"><h3>{p.display_name||"Membre"}</h3><b>{p.age||"—"}</b></div><p className="location"><MapPin size={14}/>{p.city||"Région non précisée"}</p><p className="bio">{p.bio||"À découvrir…"}</p><div className="tags">{(p.interests||[]).slice(0,3).map(t=><span key={t}>{t}</span>)}</div><div className="card-actions"><button className="primary small" onClick={()=>like(p)}><Heart size={16}/> J’aime</button><button className="secondary small" onClick={()=>openChat(p)}><MessageCircle size={16}/> Écrire</button><button className="more" onClick={()=>report(p)} title="Signaler"><Flag size={16}/></button></div></div></article>)}</div>}
-      {tab==="matches"&&<div className="empty"><Heart size={34}/><h3>Vos coups de cœur apparaîtront ici</h3><p>Envoyez un J’aime aux profils qui vous plaisent.</p><button className="primary" onClick={()=>setTab("discover")}>Découvrir des profils <ArrowRight size={16}/></button></div>}
+      {tab==="matches"&&<div className="cards">
+  {matches.length > 0 ? matches.map(p=>
+    <article className="person-card" key={p.id}>
+      <div className="person-photo">
+        <img src={p.photo_url || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=600"} alt={p.display_name}/>
+        <span className="online-dot">J’aime reçu</span>
+      </div>
+      <div className="person-info">
+        <h3>{p.display_name}</h3>
+        <p>{p.age || "—"} ans · {p.city || "Région non précisée"}</p>
+        <button className="primary small" onClick={()=>openChat(p)}>
+          <MessageCircle size={16}/> Écrire
+        </button>
+      </div>
+    </article>
+  ) : <div className="empty">
+    <Heart size={34}/>
+    <h3>Aucun J’aime reçu pour le moment</h3>
+    <p>Les personnes qui vous envoient un J’aime apparaîtront ici.</p>
+  </div>}
+</div>}
       {tab==="messages"&&<div className="chat-layout"><aside className="chat-list"><h3>Conversations</h3>{(matches.length?matches:profiles.slice(0,3)).map(p=><button className={`chat-person ${selected?.id===p.id?"chosen":""}`} key={p.id} onClick={()=>openChat(p)}><img src={p.photo_url||"https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100"}/><span><b>{p.display_name}</b><small>{p.city||"Membre"}</small></span></button>)}</aside><section className="chat-window">{selected?<><div className="chat-title"><b>{selected.display_name}</b><span>{selected.city}</span></div><div className="chat-body">{messages.length?messages.map((m,i)=><div key={i} className={`bubble ${m.sender_id===session?.user?.id?"mine":""}`}>{m.body}</div>):<p className="chat-hint">Dites bonjour et faites connaissance !</p>}</div><form className="chat-compose" onSubmit={sendMessage}><input value={message} onChange={e=>setMessage(e.target.value)} placeholder="Écrire un message…"/><button className="primary" type="submit"><Send size={17}/></button></form></>:<div className="empty compact"><MessageCircle/><p>Choisissez une conversation pour commencer.</p></div>}</section></div>}
       {tab==="profile"&&<div className="profile-form-wrap"><form className="profile-form" onSubmit={saveProfile}><div className="form-heading"><div className="avatar">
   {photoUrl ? <img src={photoUrl} alt="Ma photo de profil" /> : <Camera />}
