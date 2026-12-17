@@ -29,15 +29,11 @@ function App(){
     const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,s)=>setSession(s));
     return ()=>subscription.unsubscribe();
   },[]);
- useEffect(() => {
-  if (session) {
-    setProfile(null);
-    setName("");
-    setAge("");
-    setCity("");
-    setBio("");
-    loadData();
-  } else {
+useEffect(() => {
+  let cancelled = false;
+  const userId = session?.user?.id;
+
+  if (!userId) {
     setProfile(null);
     setName("");
     setAge("");
@@ -45,34 +41,67 @@ function App(){
     setBio("");
     setProfiles(demoProfiles);
     setMatches([]);
+    return;
   }
-}, [session]);
-  async function loadData(){
-    const {data:me}=await supabase.from("profiles").select("*").eq("id",session.user.id).maybeSingle();
+
+  setProfile(null);
+  setName("");
+  setAge("");
+  setCity("");
+  setBio("");
+
+  async function loadCurrentUser() {
+    const { data: me } = await supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", userId)
+      .maybeSingle();
+
+    const { data: people } = await supabase
+      .from("profiles")
+      .select("*")
+      .neq("id", userId)
+      .eq("is_visible", true);
+
+    const { data: likes } = await supabase
+      .from("likes")
+      .select("receiver_id, profiles!likes_receiver_id_fkey(*)")
+      .eq("sender_id", userId);
+
+    if (cancelled) return;
+
     setProfile(me);
-    if (me) {
-  setName(me.display_name || "");
-  setAge(me.age || "");
-  setCity(me.city || "");
-  setBio(me.bio || "");
-}
-    const {data:people}=await supabase.from("profiles").select("*").neq("id",session.user.id).eq("is_visible",true);
-    if(people) setProfiles(people);
-    const {data:likes}=await supabase.from("likes").select("receiver_id, profiles!likes_receiver_id_fkey(*)").eq("sender_id",session.user.id);
-    if(likes) setMatches(likes.map(x=>x.profiles).filter(Boolean));
+    setName(me?.display_name || "");
+    setAge(me?.age || "");
+    setCity(me?.city || "");
+    setBio(me?.bio || "");
+
+    if (people) setProfiles(people);
+    if (likes) setMatches(likes.map(x => x.profiles).filter(Boolean));
   }
-  async function signIn(e){
-    e.preventDefault(); setNotice("");
-    if(!supabase){setNotice("Configurez Supabase pour activer les comptes.");return;}
-    const fn=authMode==="signup"?supabase.auth.signUp({email,password,options:{data:{display_name:name}}}):supabase.auth.signInWithPassword({email,password});
-    const {error}=await fn; setNotice(error?.message || (authMode==="signup"?"Vérifiez votre e-mail pour confirmer votre inscription.":"Connexion réussie."));
-  }
+
+  loadCurrentUser();
+
+  return () => {
+    cancelled = true;
+  };
+}, [session?.user?.id]);
+
   async function saveProfile(e){
     e.preventDefault();
     if(!supabase||!session) return;
     const {error}=await supabase.from("profiles").upsert({id:session.user.id,display_name:name,age:Number(age),city,bio,updated_at:new Date().toISOString()});
-    setNotice(error?.message || "Profil enregistré."); if(!error) loadData();
-  }
+   setNotice(error?.message || "Profil enregistré.");
+if (!error) {
+  setProfile({
+    id: session.user.id,
+    display_name: name,
+    age: Number(age),
+    city,
+    bio
+  });
+}
+    }
   async function like(person){
     if(!session){setNotice("Connectez-vous pour envoyer un J’aime.");return;}
     const {error}=await supabase.from("likes").upsert({sender_id:session.user.id,receiver_id:person.id},{onConflict:"sender_id,receiver_id"});
