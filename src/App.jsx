@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
-import { Heart, MessageCircle, Search, UserRound, LogOut, ShieldCheck, Sparkles, MapPin, Menu, X, Camera, SlidersHorizontal, Send, Ban, Flag, ArrowRight, LockKeyhole } from "lucide-react";
+import { Heart, MessageCircle, Search, UserRound, LogOut, ShieldCheck, Sparkles, MapPin, Menu, X, Camera, SlidersHorizontal, Send, Ban, Flag, ArrowRight, LockKeyhole, Download } from "lucide-react";
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -14,6 +14,38 @@ const demoProfiles = [
 
 function Brand(){ return <div className="brand"><span className="brand-mark"><Heart fill="currentColor" size={19}/></span><span>Rencontres <b>d’une vie</b></span></div>; }
 function SetupNotice(){ return <div className="setup"><div className="setup-icon"><LockKeyhole/></div><h2>Votre histoire commence ici</h2><p>Le site est prêt à être connecté à sa base de données sécurisée. Ajoutez vos identifiants Supabase pour activer les comptes, profils, likes et messages.</p><ol><li>Créez un projet gratuit sur <a href="https://supabase.com" target="_blank" rel="noreferrer">Supabase</a>.</li><li>Exécutez le fichier <code>supabase/schema.sql</code> dans le SQL Editor.</li><li>Copiez <code>.env.example</code> vers <code>.env</code> et renseignez vos clés de projet.</li><li>Lancez <code>npm install</code>, puis <code>npm run dev</code>.</li></ol><p className="small">Le mode aperçu ci-dessous utilise des profils fictifs. Aucun vrai compte ni message n’est créé avant la configuration.</p></div>}
+function InstallButton() {
+  const [installPrompt, setInstallPrompt] = useState(null);
+
+  useEffect(() => {
+    const handler = (event) => {
+      event.preventDefault();
+      setInstallPrompt(event);
+    };
+
+    window.addEventListener("beforeinstallprompt", handler);
+
+    return () => {
+      window.removeEventListener("beforeinstallprompt", handler);
+    };
+  }, []);
+
+  async function installApp() {
+    if (installPrompt) {
+      installPrompt.prompt();
+      await installPrompt.userChoice;
+      setInstallPrompt(null);
+    } else {
+      alert("Pour installer l’application, utilisez le menu de votre navigateur et choisissez Installer l’application ou Ajouter à l’écran d’accueil.");
+    }
+  }
+
+  return (
+    <button className="primary" type="button" onClick={installApp}>
+      <Download size={18} /> Installer l’application
+    </button>
+  );
+}
 function App(){
   const [session,setSession]=useState(null), [profile,setProfile]=useState(null), [profiles,setProfiles]=useState(demoProfiles);
   const [tab,setTab]=useState("discover"), [query,setQuery]=useState(""), [maxAge,setMaxAge]=useState(65);
@@ -200,6 +232,9 @@ photo_url: photoUrl
   const nav=[["discover","Découvrir",Search],["matches","Mes J’aime",Heart],["messages","Messages",MessageCircle],["profile","Mon profil",UserRound]];
   const title={discover:"Faites de belles rencontres",matches:"Vos coups de cœur",messages:"Vos conversations",profile:"Votre profil"}[tab];
   return <div className="app">
+    <div style={{display:"flex", justifyContent:"center", margin:"20px 0"}}>
+  <InstallButton />
+</div>
     <header className="topbar"><Brand/><nav className="desktop-nav">{nav.map(([id,label,Icon])=><button key={id} className={tab===id?"nav active":"nav"} onClick={()=>setTab(id)}><Icon size={17}/>{label}</button>)}</nav><div className="header-right">{session?<><span className="member">Membre connecté</span><button className="icon-btn" title="Déconnexion" onClick={()=>supabase.auth.signOut()}><LogOut size={18}/></button></>:<a className="login-link" href="#connexion">Se connecter</a>}<button className="icon-btn mobile-only" onClick={()=>setMobileMenu(!mobileMenu)}><Menu/></button></div></header>
     {mobileMenu&&<div className="mobile-nav">{nav.map(([id,label,Icon])=><button key={id} onClick={()=>{setTab(id);setMobileMenu(false)}}><Icon size={17}/>{label}</button>)}</div>}
     <main>
