@@ -1,4 +1,6 @@
+
 {
+  "id": "/",
   "name": "Rencontres d’une vie",
   "short_name": "Rencontres",
   "description": "Et si la plus belle rencontre de votre vie commençait ici ?",
@@ -6,8 +8,10 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#071426",
   "theme_color": "#071426",
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "/icon-192.png",
